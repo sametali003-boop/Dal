@@ -12,6 +12,7 @@
       --text: #f3f4f6;
       --muted: #9ca3af;
       --red: #dc2626;
+      --accent: #374151;
     }
     * { box-sizing: border-box; }
     body {
@@ -19,35 +20,55 @@
       font-family: system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 20px;
+      padding: 16px;
     }
     .box {
-      max-width: 480px;
+      max-width: 520px;
       margin: 0 auto;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 20px;
+      padding: 18px;
     }
-    .count {
-      font-size: 64px;
-      font-weight: 800;
-      text-align: center;
-      margin: 12px 0;
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab {
+      background: #111318;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: var(--text);
+      border-color: #4b5563;
     }
     .meta {
       display: flex;
       justify-content: space-between;
       color: var(--muted);
       font-size: 14px;
-      margin-bottom: 18px;
+      margin-bottom: 12px;
+    }
+    .count {
+      font-size: 64px;
+      font-weight: 800;
+      text-align: center;
+      margin: 8px 0 16px;
     }
     .actions {
       display: grid;
       grid-template-columns: 2fr 1fr;
       gap: 12px;
     }
-    button {
+    button.main-btn {
       border: 0;
       border-radius: 12px;
       padding: 18px;
@@ -56,69 +77,251 @@
       color: #fff;
       cursor: pointer;
     }
-    .plus { background: #111318; border: 1px solid var(--border); }
+    .plus { background: #111318; border: 1px solid var(--border) !important; }
     .undo { background: var(--red); }
+    .sub-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .ghost-btn {
+      flex: 1;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
     ul {
       list-style: none;
       padding: 0;
-      margin: 18px 0 0;
+      margin: 16px 0 0;
       max-height: 220px;
       overflow: auto;
       font-size: 13px;
       color: var(--muted);
     }
-    li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+    li {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .cal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .dow {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+    .day {
+      background: #111318;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 2px;
+      cursor: pointer;
+      min-height: 52px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .day.selected { border-color: var(--red); }
+    .day .d-num { font-size: 13px; font-weight: 700; }
+    .day .d-cnt { font-size: 11px; color: #f87171; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .stat-card {
+      background: #111318;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat-card .lbl { font-size: 12px; color: var(--muted); }
+    .stat-card .val { font-size: 28px; font-weight: 800; margin-top: 4px; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="box">
-    <div class="meta">
-      <span id="today">Bugün: 0</span>
-      <span id="elapsed">Süre: 0s</span>
+    <div class="tabs">
+      <button class="tab active" data-view="counter">Sayaç</button>
+      <button class="tab" data-view="calendar">Takvim</button>
+      <button class="tab" data-view="stats">Özet</button>
     </div>
-    <div class="count" id="total">0</div>
-    <div class="actions">
-      <button class="plus" id="plusBtn">+1</button>
-      <button class="undo" id="undoBtn">Geri Al</button>
+
+    <div id="view-counter">
+      <div class="meta">
+        <span id="today">Bugün: 0</span>
+        <span id="elapsed">Süre: 0s</span>
+      </div>
+      <div class="count" id="total">0</div>
+      <div class="actions">
+        <button class="main-btn plus" id="plusBtn">+1</button>
+        <button class="main-btn undo" id="undoBtn">Geri Al</button>
+      </div>
+      <div class="sub-actions">
+        <button class="ghost-btn" id="exportBtn">CSV İndir</button>
+        <button class="ghost-btn" id="resetBtn">Sıfırla</button>
+      </div>
+      <ul id="log"></ul>
     </div>
-    <ul id="log"></ul>
+
+    <div id="view-calendar" class="hidden">
+      <div class="cal-head">
+        <button class="ghost-btn" id="prevMonth" style="flex:0 0 48px;">‹</button>
+        <strong id="monthLabel"></strong>
+        <button class="ghost-btn" id="nextMonth" style="flex:0 0 48px;">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <ul id="dayLog"></ul>
+    </div>
+
+    <div id="view-stats" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="lbl">Bugün</div><div class="val" id="stToday">0</div></div>
+        <div class="stat-card"><div class="lbl">Son 7 Gün</div><div class="val" id="stWeek">0</div></div>
+        <div class="stat-card"><div class="lbl">Bu Ay</div><div class="val" id="stMonth">0</div></div>
+        <div class="stat-card"><div class="lbl">Toplam</div><div class="val" id="stTotal">0</div></div>
+      </div>
+    </div>
   </div>
+
   <script>
     const KEY = 'count_app_state_v1';
-    const todayKey = () => new Date().toISOString().slice(0, 10);
+    const pad = n => String(n).padStart(2, '0');
+    const toDayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
     let state = JSON.parse(localStorage.getItem(KEY) || 'null') || {
       total: 0,
       start: Date.now(),
       entries: []
     };
 
+    let viewDate = new Date();
+    let selectedDay = toDayKey(new Date());
+
     function save() {
       localStorage.setItem(KEY, JSON.stringify(state));
-      render();
+      renderAll();
     }
 
-    function render() {
-      const tKey = todayKey();
+    function renderCounter() {
+      const now = new Date();
+      const tKey = toDayKey(now);
       const todayCount = state.entries.filter(e => e.day === tKey).length;
       const sec = Math.max(0, Math.floor((Date.now() - state.start) / 1000));
       document.getElementById('total').textContent = state.total;
       document.getElementById('today').textContent = `Bugün: ${todayCount}`;
       document.getElementById('elapsed').textContent = `Süre: ${sec}s`;
       document.getElementById('log').innerHTML = state.entries
-        .slice(-15)
+        .slice(-20)
         .reverse()
-        .map(e => `<li>${e.time} (+${e.gap}s)</li>`)
+        .map(e => `<li><span>${e.day} ${e.time}</span><span>+${e.gap}s</span></li>`)
         .join('');
     }
+
+    function renderCalendar() {
+      const y = viewDate.getFullYear();
+      const m = viewDate.getMonth();
+      const first = new Date(y, m, 1);
+      const lastDay = new Date(y, m + 1, 0).getDate();
+      const startOffset = (first.getDay() + 6) % 7;
+
+      const countsByDay = {};
+      for (const e of state.entries) {
+        countsByDay[e.day] = (countsByDay[e.day] || 0) + 1;
+      }
+
+      document.getElementById('monthLabel').textContent =
+        first.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+
+      const dows = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+      let html = dows.map(d => `<div class="dow">${d}</div>`).join('');
+
+      for (let i = 0; i < startOffset; i++) html += '<div></div>';
+      for (let d = 1; d <= lastDay; d++) {
+        const key = `${y}-${pad(m + 1)}-${pad(d)}`;
+        const cnt = countsByDay[key] || 0;
+        const sel = key === selectedDay ? 'selected' : '';
+        html += `<div class="day ${sel}" data-day="${key}">
+          <span class="d-num">${d}</span>
+          <span class="d-cnt">${cnt ? cnt : ''}</span>
+        </div>`;
+      }
+
+      const grid = document.getElementById('calGrid');
+      grid.innerHTML = html;
+      grid.querySelectorAll('.day').forEach(el => {
+        el.addEventListener('click', () => {
+          selectedDay = el.dataset.day;
+          renderCalendar();
+        });
+      });
+
+      const dayEntries = state.entries.filter(e => e.day === selectedDay).reverse();
+      document.getElementById('dayLog').innerHTML = dayEntries.length
+        ? dayEntries.map(e => `<li><span>${selectedDay} ${e.time}</span><span>+${e.gap}s</span></li>`).join('')
+        : `<li><span>${selectedDay} için kayıt yok</span><span>0</span></li>`;
+    }
+
+    function renderStats() {
+      const now = new Date();
+      const tKey = toDayKey(now);
+      const monthPrefix = tKey.slice(0, 7);
+      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+
+      document.getElementById('stToday').textContent =
+        state.entries.filter(e => e.day === tKey).length;
+      document.getElementById('stWeek').textContent =
+        state.entries.filter(e => e.ts >= weekAgo).length;
+      document.getElementById('stMonth').textContent =
+        state.entries.filter(e => e.day.startsWith(monthPrefix)).length;
+      document.getElementById('stTotal').textContent = state.total;
+    }
+
+    function renderAll() {
+      renderCounter();
+      renderCalendar();
+      renderStats();
+    }
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        const v = btn.dataset.view;
+        document.getElementById('view-counter').classList.toggle('hidden', v !== 'counter');
+        document.getElementById('view-calendar').classList.toggle('hidden', v !== 'calendar');
+        document.getElementById('view-stats').classList.toggle('hidden', v !== 'stats');
+      });
+    });
 
     document.getElementById('plusBtn').addEventListener('click', () => {
       const now = Date.now();
       const last = state.entries.length ? state.entries[state.entries.length - 1].ts : now;
+      const d = new Date(now);
       state.total += 1;
       state.entries.push({
         ts: now,
-        day: todayKey(),
-        time: new Date(now).toLocaleTimeString('tr-TR'),
+        day: toDayKey(d),
+        time: d.toLocaleTimeString('tr-TR'),
         gap: Math.max(0, Math.round((now - last) / 1000))
       });
       save();
@@ -131,8 +334,35 @@
       save();
     });
 
-    setInterval(render, 1000);
-    render();
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (!confirm('Tüm sayım geçmişi silinsin mi?')) return;
+      state = { total: 0, start: Date.now(), entries: [] };
+      save();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const rows = ['tarih,saat,aralik_sn', ...state.entries.map(e => `${e.day},${e.time},${e.gap}`)];
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `count-${toDayKey(new Date())}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('prevMonth').addEventListener('click', () => {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
+      renderCalendar();
+    });
+
+    document.getElementById('nextMonth').addEventListener('click', () => {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
+      renderCalendar();
+    });
+
+    setInterval(renderCounter, 1000);
+    renderAll();
   </script>
 </body>
 </html>
