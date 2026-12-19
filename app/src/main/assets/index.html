@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COUNT</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --panel: #17191e;
+      --border: #2a2e37;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --red: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .box {
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .count {
+      font-size: 64px;
+      font-weight: 800;
+      text-align: center;
+      margin: 12px 0;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 18px;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 12px;
+    }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 18px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+    }
+    .plus { background: #111318; border: 1px solid var(--border); }
+    .undo { background: var(--red); }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 18px 0 0;
+      max-height: 220px;
+      overflow: auto;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="meta">
+      <span id="today">Bugün: 0</span>
+      <span id="elapsed">Süre: 0s</span>
+    </div>
+    <div class="count" id="total">0</div>
+    <div class="actions">
+      <button class="plus" id="plusBtn">+1</button>
+      <button class="undo" id="undoBtn">Geri Al</button>
+    </div>
+    <ul id="log"></ul>
+  </div>
+  <script>
+    const KEY = 'count_app_state_v1';
+    const todayKey = () => new Date().toISOString().slice(0, 10);
+    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || {
+      total: 0,
+      start: Date.now(),
+      entries: []
+    };
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      render();
+    }
+
+    function render() {
+      const tKey = todayKey();
+      const todayCount = state.entries.filter(e => e.day === tKey).length;
+      const sec = Math.max(0, Math.floor((Date.now() - state.start) / 1000));
+      document.getElementById('total').textContent = state.total;
+      document.getElementById('today').textContent = `Bugün: ${todayCount}`;
+      document.getElementById('elapsed').textContent = `Süre: ${sec}s`;
+      document.getElementById('log').innerHTML = state.entries
+        .slice(-15)
+        .reverse()
+        .map(e => `<li>${e.time} (+${e.gap}s)</li>`)
+        .join('');
+    }
+
+    document.getElementById('plusBtn').addEventListener('click', () => {
+      const now = Date.now();
+      const last = state.entries.length ? state.entries[state.entries.length - 1].ts : now;
+      state.total += 1;
+      state.entries.push({
+        ts: now,
+        day: todayKey(),
+        time: new Date(now).toLocaleTimeString('tr-TR'),
+        gap: Math.max(0, Math.round((now - last) / 1000))
+      });
+      save();
+    });
+
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (!state.entries.length) return;
+      state.entries.pop();
+      state.total = Math.max(0, state.total - 1);
+      save();
+    });
+
+    setInterval(render, 1000);
+    render();
+  </script>
+</body>
+</html>
